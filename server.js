@@ -1,3 +1,4 @@
+
 const express = require("express");
 const crypto = require("crypto");
 
@@ -48,6 +49,60 @@ const escapeHTML = (value) =>
 // Home
 app.get("/", (req, res) => {
   res.send("TokraBari AI Bot is running!");
+});
+
+// PRIVACY POLICY
+app.get("/privacy", (req, res) => {
+  res.type("html").send(`<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TokraBari Privacy Policy</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  line-height: 1.7;
+  max-width: 850px;
+  margin: 30px auto;
+  padding: 0 18px;
+  color: #263326;
+}
+h1, h2 { color: #426344; }
+</style>
+</head>
+<body>
+<h1>TokraBari Privacy Policy</h1>
+<p><strong>সর্বশেষ হালনাগাদ:</strong> ৩০ ডিসেম্বর ২০২৬</p>
+
+<p>TokraBari গ্রাহকদের গোপনীয়তাকে সম্মান করে। এই নীতিতে আমাদের Facebook Messenger AI Bot ব্যবহারের সময় তথ্য কীভাবে প্রক্রিয়াকরণ করা হয় তা ব্যাখ্যা করা হয়েছে।</p>
+
+<h2>১. কোন তথ্য প্রক্রিয়াকরণ করা হয়</h2>
+<p>Messenger-এ পাঠানো বার্তা এবং উত্তর দেওয়ার জন্য প্রয়োজনীয় Messenger sender identifier বট প্রক্রিয়াকরণ করে। আপনি স্বেচ্ছায় নাম, ফোন নম্বর, ঠিকানা বা অর্ডারের তথ্য দিলে সেগুলোও আপনার অনুরোধের সহায়তার জন্য প্রক্রিয়াকৃত হতে পারে। প্রয়োজন না হলে সংবেদনশীল ব্যক্তিগত তথ্য পাঠাবেন না।</p>
+
+<h2>২. তথ্য কীভাবে ব্যবহার করা হয়</h2>
+<p>আপনার প্রশ্নের উত্তর দেওয়া, পণ্যের তথ্য জানানো এবং ডেলিভারি বা অর্ডার-সংক্রান্ত সহায়তার জন্য বার্তা ব্যবহার করা হয়। AI উত্তর তৈরি করার জন্য বার্তার লেখা Google Gemini সেবায় পাঠানো হয়।</p>
+
+<h2>৩. তৃতীয় পক্ষের সেবা</h2>
+<p>বট পরিচালনায় Meta/Facebook Messenger, Google Gemini, Render এবং Supabase ব্যবহার করা হয়। এসব সেবা তাদের নিজস্ব গোপনীয়তা নীতি অনুযায়ী তথ্য প্রক্রিয়াকরণ করতে পারে। গ্রাহকের কথোপকথন Supabase-এ আলাদাভাবে সংরক্ষণ করা হয় না; তবে Render-এর কার্যক্রমের লগে বার্তার লেখা সাময়িকভাবে থাকতে পারে।</p>
+
+<h2>৪. তথ্য শেয়ার ও নিরাপত্তা</h2>
+<p>আমরা ব্যক্তিগত তথ্য বিক্রি করি না। সেবা পরিচালনা এবং আইনগত বাধ্যবাধকতা পূরণের প্রয়োজন ছাড়া তথ্য শেয়ার করার উদ্দেশ্য নেই। ইন্টারনেটের মাধ্যমে তথ্য আদান-প্রদানে সম্পূর্ণ নিরাপত্তার নিশ্চয়তা দেওয়া যায় না।</p>
+
+<h2>৫. তথ্য মুছে ফেলার অনুরোধ</h2>
+<p>তথ্য-সংক্রান্ত অনুরোধ বা মুছে ফেলার অনুরোধ জানাতে TokraBari Facebook Page-এ মেসেজ করুন অথবা arfanlabib222@gmail.com ঠিকানায় ইমেইল করুন। তৃতীয় পক্ষের নিজস্ব সংরক্ষণ নীতি প্রযোজ্য হতে পারে।</p>
+
+<h2>৬. শিশুদের গোপনীয়তা</h2>
+<p>আমাদের বট শিশুদের কাছ থেকে জেনে-শুনে ব্যক্তিগত তথ্য সংগ্রহের জন্য তৈরি করা হয়নি।</p>
+
+<h2>৭. নীতির পরিবর্তন</h2>
+<p>সেবা বা তথ্য প্রক্রিয়াকরণে পরিবর্তন হলে এই নীতি হালনাগাদ করা হতে পারে।</p>
+
+<h2>৮. যোগাযোগ</h2>
+<p>Facebook Page: Tokra-Bari</p>
+<p>Email: arfanlabib222@gmail.com</p>
+</body>
+</html>`);
 });
 
 // Supabase helpers
