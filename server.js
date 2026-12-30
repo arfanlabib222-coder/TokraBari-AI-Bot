@@ -1,16 +1,21 @@
+
 const express = require("express");
 
 const app = express();
 app.use(express.json());
 
 const PORT = process.env.PORT || 3000;
+
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 const PAGE_ACCESS_TOKEN = process.env.PAGE_ACCESS_TOKEN;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GRAPH_VERSION = process.env.GRAPH_API_VERSION || "v22.0";
 
+const GRAPH_VERSION = process.env.GRAPH_API_VERSION || "v22.0";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+// Home
 app.get("/", (req, res) => {
-  res.send("TokraBari AI Bot is running!");
+  res.status(200).send("TokraBari AI Bot is running!");
 });
 
 // Facebook Webhook Verification
@@ -34,27 +39,53 @@ async function askAI(message) {
     throw new Error("GEMINI_API_KEY missing");
   }
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: `তুমি TokraBari-এর কাস্টমার সার্ভিস বট।
-বাংলায় ভদ্রভাবে উত্তর দেবে।
-পণ্যের অজানা দাম বা তথ্য বানিয়ে বলবে না।
-অর্ডারের জন্য নাম, ফোন ও ঠিকানা জানতে চাইবে।
+  const url =
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
-কাস্টমারের প্রশ্ন: ${message}`
-          }]
-        }]
-      })
-    }
-  );
+  const prompt = `
+তুমি TokraBari নামের একটি বাংলা অনলাইন ফুড শপের AI কাস্টমার সার্ভিস প্রতিনিধি।
+
+আমাদের পণ্যের ধরন:
+- বিভিন্ন ফলের শুকনো গুঁড়া
+- মসলা গুঁড়া
+- আদা ও রসুনের গুঁড়া
+- ধনিয়া গুঁড়া
+- অন্যান্য প্রাকৃতিক খাদ্যপণ্য।
+
+নিয়ম:
+1. সবসময় ভদ্র, সুন্দর ও সহজ বাংলায় উত্তর দেবে।
+2. গ্রাহক ইংরেজিতে লিখলে ইংরেজিতে উত্তর দিতে পারবে।
+3. পণ্যের দাম, স্টক, ডেলিভারি চার্জ বা অফার জানা না থাকলে বানিয়ে বলবে না।
+4. প্রয়োজন হলে পণ্যের নাম ও পরিমাণ জানতে চাইবে।
+5. অর্ডার করতে চাইলে গ্রাহকের নাম, ফোন নম্বর ও ঠিকানা জানতে চাইবে।
+6. গ্রাহককে অপ্রয়োজনীয় বড় উত্তর দেবে না।
+7. নিজের পরিচয় TokraBari AI Assistant হিসেবে দিতে পারবে।
+
+গ্রাহকের মেসেজ:
+${message}
+`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [
+            {
+              text: prompt
+            }
+          ]
+        }
+      ],
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 700
+      }
+    })
+  });
 
   const data = await response.json();
 
@@ -63,30 +94,46 @@ async function askAI(message) {
     throw new Error("Gemini API request failed");
   }
 
-  return data.candidates?.[0]?.content?.parts?.[0]?.text
-    || "দুঃখিত, একটু পরে আবার চেষ্টা করুন।";
+  const reply = data.candidates?.[0]?.content?.parts
+    ?.map(part => part.text || "")
+    .join("")
+    .trim();
+
+  if (!reply) {
+    console.error("Gemini returned no text:", data);
+    throw new Error("Empty Gemini response");
+  }
+
+  return reply;
 }
 
 // Facebook Messenger Reply
-async function sendMessage(id, message) {
+async function sendMessage(senderId, message) {
   if (!PAGE_ACCESS_TOKEN) {
     throw new Error("PAGE_ACCESS_TOKEN missing");
   }
 
-  const response = await fetch(
-    `https://graph.facebook.com/${GRAPH_VERSION}/me/messages?access_token=${PAGE_ACCESS_TOKEN}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
+  const url =
+    `https://graph.facebook.com/${GRAPH_VERSION}/me/messages?access_token=${encodeURIComponent(PAGE_ACCESS_TOKEN)}`;
+
+  // Messenger text limit
+  const text = message.slice(0, 2000);
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      recipient: {
+        id: senderId
       },
-      body: JSON.stringify({
-        recipient: { id },
-        messaging_type: "RESPONSE",
-        message: { text: message }
-      })
-    }
-  );
+      messaging_type: "RESPONSE",
+      message: {
+        text
+      }
+    })
+  });
 
   const data = await response.json();
 
@@ -95,13 +142,28 @@ async function sendMessage(id, message) {
     throw new Error("Facebook message sending failed");
   }
 
-  console.log("Facebook reply sent successfully!");
+  console.log("Facebook reply sent successfully!", data);
 }
 
-// Incoming Messenger Messages
+// Process incoming messages
+async function processMessage(senderId, message) {
+  try {
+    console.log("Customer message received:", message);
+
+    const reply = await askAI(message);
+
+    await sendMessage(senderId, reply);
+
+  } catch (error) {
+    console.error("Bot Error:", error.message);
+  }
+}
+
+// Facebook Incoming Webhook
 app.post("/webhook", (req, res) => {
   console.log("Webhook event received!");
 
+  // Respond quickly to Facebook
   res.sendStatus(200);
 
   if (req.body.object !== "page") {
@@ -111,25 +173,26 @@ app.post("/webhook", (req, res) => {
 
   for (const entry of req.body.entry || []) {
     for (const event of entry.messaging || []) {
+
       if (!event.message?.text || event.message.is_echo) {
         continue;
       }
 
-      const sender = event.sender.id;
+      const senderId = event.sender?.id;
       const message = event.message.text;
 
-      console.log("Customer message received:", message);
+      if (!senderId) {
+        continue;
+      }
 
-      askAI(message)
-        .then(reply => sendMessage(sender, reply))
-        .catch(error => {
-          console.error("Bot Error:", error.message);
-        });
+      processMessage(senderId, message);
     }
   }
 });
 
+// Start Server
 app.listen(PORT, () => {
   console.log("TokraBari AI Bot started!");
   console.log("Webhook endpoint is ready!");
+  console.log("Gemini model:", GEMINI_MODEL);
 });
